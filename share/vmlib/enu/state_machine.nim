@@ -138,10 +138,18 @@ template loop_body(body: untyped) =
   var looping = ctx.advance(frame)
   loop_finished()
   if main_loop and not looping:
-    # regular while loop.
-    while manager(true):
-      loop_finished()
-  else:
+    # No state yet, so a plain loop, until a rule starts one (a script can
+    # wait for something before its first switch).
+    while not looping:
+      try:
+        if not manager(true):
+          break # `break` in the rules
+      except Halt:
+        discard
+      looping = frame.action != nil
+      if not looping:
+        loop_finished()
+  if looping:
     while looping:
       action_done = false
       try:
@@ -297,6 +305,14 @@ proc transition(from_state, to_state, body, immediate_arg: NimNode): NimNode =
     if to_state.len == 3:
       body = to_state[2]
     to_state = to_state[0]
+  # `a -> b(x) as c now`: the `now` ends up with the alias.
+  if to_state.kind == nnkInfix and to_state[0].eq_ident("as") and
+      to_state[2].kind == nnkCommand and to_state[2].len >= 2 and
+      to_state[2].len <= 3 and to_state[2][1].is_word("now"):
+    immediate = ident"true"
+    if to_state[2].len == 3:
+      body = to_state[2][2]
+    to_state[2] = to_state[2][0]
   # `-> done` leaves the machine.
   if to_state.is_word("done"):
     to_state = new_nil_lit()

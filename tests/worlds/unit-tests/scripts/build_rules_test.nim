@@ -153,6 +153,10 @@ var mode_after = 0
     moving_block -> after_block now
   after_block -> done
 
+- aliased_start:
+  -> one as first
+  first -> done
+
 proc never_called() =
   one -> three # fine, as long as it never runs
 
@@ -273,5 +277,10 @@ suite "Rules":
     except ValueError as e:
       message = e.msg
     check "`on` only works under `rules`" in message
+
+  test "a start can have an alias":
+    visits = @[]
+    aliased_start()
+    check visits == @["one"]
 
 test_summary()

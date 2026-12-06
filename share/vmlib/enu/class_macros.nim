@@ -421,6 +421,8 @@ proc is_rule(n: NimNode): bool =
   ## A state switch, or an `on`/`off` block of them.
   (n.kind == nnkInfix and (n[0].eq_ident("->") or n[0].eq_ident("==>"))) or
     (n.kind == nnkPrefix and n[0].eq_ident("->")) or
+    (n.kind == nnkInfix and n[0].eq_ident("as") and n[1].kind == nnkPrefix and
+      n[1][0].eq_ident("->")) or
     n.is_word_block("on") or n.is_word_block("off") or n.is_bare_off
 
 proc has_rules(body: NimNode): bool =
@@ -438,6 +440,10 @@ proc start_here(n: NimNode): NimNode =
   ## A bare `-> x` starts in `x`: `nil -> x`.
   if n.kind == nnkPrefix and n[0].eq_ident("->"):
     result = infix(new_nil_lit(), "->", n[1])
+  elif n.kind == nnkInfix and n[0].eq_ident("as") and n[1].kind == nnkPrefix and
+      n[1][0].eq_ident("->"):
+    # `-> x as y` reads as `(-> x) as y`: the alias belongs to `x`.
+    result = infix(new_nil_lit(), "->", infix(n[1][1], "as", n[2]))
   else:
     result = n.copy_nim_node
     for child in n:
