@@ -109,7 +109,8 @@ gdobj SignNode of Spatial:
   proc page_pointer*(kind: uint32, global_point: Vector3): bool =
     ## Passes a pointer event at `global_point` to this sign's page, if it's
     ## a page. True if it was.
-    if self.page_version == 0:
+    # The model goes before the node when a level unloads.
+    if self.model.is_nil or self.page_version == 0:
       return false
     let mesh = self.get_node("MeshInstance") as MeshInstance
     let local = mesh.to_local(global_point)
