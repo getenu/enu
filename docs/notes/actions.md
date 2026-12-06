@@ -121,12 +121,14 @@ if player.far(60):
 need a player, and without the `continue` `player.far(60)` fails when there
 isn't one.
 
+The shipped levels, the agent skills and examples, and the book's chapter
+(now "Rules", under `docs/book/rules/`) use the new syntax. Loops nested
+inside procs stay `loop:`, which still works.
+
 Not built yet:
 
 - **State names as yes/no questions** (`if not win_game:`), in place of
   exclusion lists like `(others, -win_game)`.
-- **Switching the shipped scripts, docs and skills** to the new syntax, and
-  `do:` to the colon form.
 
 What I'd avoid:
 

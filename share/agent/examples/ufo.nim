@@ -20,7 +20,7 @@ place(-4, 2, 3, green)
 place(4, 2, -3, green)
 place(-4, 2, -3, green)
 
-move me
+move
 
 -cruise:
   speed = 8 .. 16
@@ -45,17 +45,18 @@ move me
   glow = 0.3
   me.go(start_position)
 
-loop:
-  nil -> cruise
-  if 1 in 12:
-    cruise -> scan
-  scan -> cruise
-  if ?player and player.near(60):
-    (cruise, scan) ==> buzz
-  if ?player and player.far(80):
-    buzz -> cruise
-  if start_position.far(130):
-    (cruise, scan) ==> go_home
-  if start_position.far(200): # buzz gets a longer leash, not an infinite one
-    buzz -> go_home
-  go_home -> cruise
+rules
+
+-> cruise
+if 1 in 12:
+  cruise -> scan
+scan -> cruise
+if ?player and player.near(60):
+  (cruise, scan) -> buzz now
+if ?player and player.far(80):
+  buzz -> cruise
+if start_position.far(130):
+  (cruise, scan) -> go_home now
+if start_position.far(200): # buzz gets a longer leash, not an infinite one
+  buzz -> go_home
+go_home -> cruise

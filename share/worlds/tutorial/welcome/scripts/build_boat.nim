@@ -49,7 +49,7 @@ let aboard_sign = say("All aboard! Step on deck to sail.",
   width = 6.0, height = 1.5)
 aboard_sign.billboard = true
 
-move me
+move
 speed = 6
 var at_dock = true
 

@@ -113,7 +113,7 @@ Building is mostly fixing. A few things that trip everyone up:
 
 - The full list of shapes is on the [Drawing Shapes](../coding/shapes.html)
   page.
-- Make your house *do* something with [Command Loops](../command_loops.html):
+- Make your house *do* something with [Rules](../rules.html):
   a door that opens when you're near, lights that flicker, a bot that patrols.
 - Browse the [API Reference](../api/enu_api.html) for every command Enu
   knows.

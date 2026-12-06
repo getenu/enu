@@ -99,17 +99,18 @@ speed = 3
   say "Got you!"
   sleep 3
 
-loop:
-  nil -> wander
-  caught -> wander
+rules
 
-  if player.near(12) and start_position.near(30):
-    wander ==> chase do:
-      say "Hey!"
-  if player.far(20):
-    chase -> wander
-  if player.near(2):
-    chase -> caught
+-> wander
+caught -> wander
+
+if player.near(12) and start_position.near(30):
+  wander -> chase now:
+    say "Hey!"
+if player.far(20):
+  chase -> wander
+if player.near(2):
+  chase -> caught
 ```
 
 ### Patrol between waypoints
@@ -153,17 +154,18 @@ var alert = false
   turn player
   forward 3
 
-loop:
-  nil -> idle
-  if player.near(8):
-    (idle, alerted) ==> chase
-  if player.far(25) or start_position.far(40):
-    chase -> idle
+rules
 
-  if player.near(15) and not alert:
-    idle ==> alerted do:
-      alert = true
-      say "!", width = 0.5
+-> idle
+if player.near(8):
+  (idle, alerted) -> chase now
+if player.far(25) or start_position.far(40):
+  chase -> idle
+
+if player.near(15) and not alert:
+  idle -> alerted now:
+    alert = true
+    say "!", width = 0.5
 ```
 
 ### Shopkeeper / info bot (stationary)

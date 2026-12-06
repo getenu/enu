@@ -1,12 +1,12 @@
 ---
-description: Procedural and animated Enu builds via turtle-style movement and the loop: state machine — spirals, towers, fractals, doors, platforms. Use when writing or animating a build script.
+description: Procedural and animated Enu builds via turtle-style movement and `rules` state machines — spirals, towers, fractals, doors, platforms. Use when writing or animating a build script.
 ---
 
 # Procedural and Animated Builds
 
 Create voxel structures using turtle-style movement — ideal for spirals, towers,
 fractals, and organic shapes. Also covers animated builds (doors, platforms, etc.)
-using the state machine `loop:` system.
+using `rules` state machines.
 
 Full, verified scripts live in `.claude/examples/` — see its README for
 an index. Prefer copying one and adapting it over writing from scratch.
@@ -196,7 +196,7 @@ four chairs around a table need no offset arithmetic
 (`.claude/examples/furniture_plaza.nim`).
 
 The anchor is also a *direction*: `turn` inside the block changes the
-unit's intrinsic forward, so `move me; forward 10` moves along the
+unit's intrinsic forward, so `move; forward 10` moves along the
 visually-drawn front. Live re-anchoring works on instances too
 (`c.anchor: forward 2`). Skip the anchor for structural pieces drawn
 from a corner (walls, floors) that you never rotate.
@@ -240,9 +240,9 @@ seed = 42
 
 ## Animated Builds
 
-After drawing, use `move me` to switch from build mode to move mode,
+After drawing, use `move` to switch from build mode to move mode,
 then animate with turtle commands — directly in a `forever:` loop for
-simple motion, or with the `loop:` state machine for behavior. Move
+simple motion, or with `rules` for behavior. Move
 mode interpolates smoothly on its own; don't add sleeps to animation
 loops unless you want the motion to pause (`sleep 2`, always with a
 duration).
@@ -268,7 +268,7 @@ door. Use `lean` (roll) so they spin in their own plane:
 
 ```nim
 # Blades centred on the hub at the origin so they spin in place. ROLL, not yaw.
-move me
+move
 speed = 30
 forever:
   lean right, 4.0
@@ -280,7 +280,7 @@ the origin at the hinge and draw the part extending away from it:
 
 ```nim
 box(width = 8, height = 1, depth = 10, color = brown)   # deck, hinge at origin
-move me
+move
 speed = 20
 forever:
   turn up, 70     # raise the far end (pitch around the hinge)
@@ -296,7 +296,7 @@ the per-step degrees (`turn right, 5` not `1.5`) — not just `speed`.
 `turn`/`lean`/`up`/`forward`, not by computing `position.y` deltas with
 `sin()`. The turtle commands read better and pivot correctly.
 
-### `move me` animates the WHOLE unit — split a moving part into its own build
+### `move` animates the WHOLE unit — split a moving part into its own build
 
 A build animates only as a whole. To move **just one part** — windmill
 blades on a static tower, a pendulum, a drawbridge deck — that part must
@@ -314,7 +314,7 @@ be a **separate build**. Positioning it:
 ```nim
 # Rotating platform
 box(width = 10, height = 1, depth = 10, color = brown)
-move me
+move
 speed = 30
 forever:
   turn right, 5.0
@@ -323,7 +323,7 @@ forever:
 ```nim
 # Oscillating lift
 box(width = 3, height = 1, depth = 3, color = white)
-move me
+move
 speed = 6
 forever:
   up 6
@@ -336,35 +336,36 @@ See `.claude/examples/door.nim` + `.claude/examples/button.nim` + `.claude/examp
 for the full wired system (sliding pocket door, player-pressed button,
 cross-unit `door.open = true`), and `.claude/examples/coin.nim` for a
 player-touch collectible. The traps they encode: pass `color` to
-`.new()`, proto-object param defaults, state procs before the `loop:`,
+`.new()`, proto-object param defaults, state procs before `rules`,
 and the z-fighting nudge.
 
 ## State Machine Reference
 
 ```nim
-# State procs are defined BEFORE the loop:
+# State procs are defined BEFORE rules:
 -my_state:
   forward 5
   sleep 2
 
-loop:
-  # Unconditional start state
-  nil -> my_state
+rules
 
-  # Rename a transition (sleep here is the built-in idle state)
-  nil -> sleep as waiting
+# Unconditional start state
+-> my_state
 
-  # Conditional transition
-  if condition:
-    my_state -> other_state
+# Rename a transition (sleep here is the built-in idle state)
+-> sleep as waiting
 
-  # Multiple sources, with a side effect
-  (state_a, state_b) ==> new_state do:
-    say "Switching!"
+# Conditional transition
+if condition:
+  my_state -> other_state
+
+# Multiple sources, with a side effect
+(state_a, state_b) -> new_state now:
+  say "Switching!"
 ```
 
 The loop runs every frame; a state's body runs while the state is
 active. `sleep N` inside a state pauses it for N seconds. The bare
-`sleep` *state* (`nil -> sleep as waiting`) idles the unit until a
+`sleep` *state* (`-> sleep as waiting`) idles the unit until a
 transition moves it — use it for things that wait on a flag, like a
 closed door.

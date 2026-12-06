@@ -37,7 +37,7 @@ up 5
 
 say overview, details, width = 10, height = 4, size = 0.43
 
-move me
+move
 forever:
   follow_nearest_player(me)
   sleep 0.5

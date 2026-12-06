@@ -1,2 +1,2 @@
 import enuib
-md "arrows.md"
+md "switches.md"

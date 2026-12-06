@@ -18,7 +18,7 @@ scale = 0.6
   pen = start
 
 # Now that we've finished building we move it into position.
-move me
+move
 speed = 100
 up 101
 lean 179

@@ -7,7 +7,7 @@ let text =
 
   Annoying Robot offers words of wisdom while trying to chase you down.
 
-  This is an example of a [Command Loop](https://ē.nu/docs/command_loops.html).
+  This is an example of [Rules](https://getenu.com/docs/rules.html).
   """
 
 say text, text, height = 4

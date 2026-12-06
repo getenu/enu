@@ -1,2 +1,2 @@
 import enuib
-md "loops.md"
+md "writing_rules.md"

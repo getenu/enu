@@ -32,8 +32,9 @@ if player.near(5):
     p.velocity = p.velocity + (0.0, 10.0, 0.0)  # bounce up
     sleep 1
 
-loop:
-  nil -> idle
+rules
+
+-> idle
 ```
 
 ## Collectible (disappears when touched)
@@ -43,7 +44,7 @@ Verified script: `.claude/examples/coin.nim`.
 ```nim
 sphere(size = 3, color = green)
 
-move me
+move
 speed = 20
 var collected = false
 
@@ -97,8 +98,9 @@ box(width = 5, height = 5, depth = 5, color = eraser)   # hollow so player can e
       """,
       width = 3.0
 
-loop:
-  nil -> waiting
+rules
+
+-> waiting
 ```
 
 ## Player Physics Boosts
@@ -110,8 +112,9 @@ loop:
     p.velocity = p.velocity + (0.0, 0.0, -20.0)  # launch forward
     sleep 0.5
 
-loop:
-  nil -> idle
+rules
+
+-> idle
 ```
 
 ```nim
@@ -121,8 +124,9 @@ loop:
     p.bounce(3.0)  # launch upward (power multiplier)
     sleep 0.5
 
-loop:
-  nil -> idle
+rules
+
+-> idle
 ```
 
 ## Door + Button System
@@ -136,7 +140,7 @@ auto-closing), `doorway.nim` (the wall + spawner that links them with
 - Don't declare a `color` proto param; pass `color = ...` to `.new()`
   (its built-in default is eraser — a turtle-drawn instance would paint
   invisibly).
-- State procs (`-press:`) are defined before the `loop:`.
+- State procs (`-press:`) are defined before `rules`.
 - Nudge the door a fraction of a voxel off the wall plane to avoid
   z-fighting.
 
@@ -163,14 +167,15 @@ speed = 4
     p.position = p.start_position  # send them back
   sleep 2
 
-loop:
-  nil -> wander
-  if player.near(15):
-    (wander, hit_player) ==> chase
-  if player.far(30):
-    chase -> wander
-  if player.near(2):
-    chase -> hit_player
+rules
+
+-> wander
+if player.near(15):
+  (wander, hit_player) -> chase now
+if player.far(30):
+  chase -> wander
+if player.near(2):
+  chase -> hit_player
 ```
 
 ## Checkpoint System
@@ -193,8 +198,9 @@ var activated* = false
       sleep 3
       say()
 
-loop:
-  nil -> waiting
+rules
+
+-> waiting
 ```
 
 ## Timed Challenge
@@ -238,7 +244,8 @@ var wave = 0
     sleep 0.5
   sleep 10
 
-loop:
-  nil -> spawn
-  spawn -> spawn  # immediately re-enter after each wave
+rules
+
+-> spawn
+spawn -> spawn  # immediately re-enter after each wave
 ```
