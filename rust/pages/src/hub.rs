@@ -8,6 +8,7 @@
 use std::collections::HashMap;
 use std::ffi::c_char;
 use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::Instant;
 
@@ -38,6 +39,11 @@ struct Slot {
 }
 
 static SLOTS: LazyLock<Mutex<HashMap<String, Slot>>> = LazyLock::new(Default::default);
+
+/// Frame versions count up across every page, so a page that's forgotten and
+/// shown again (the panel, after a level change) never repeats one a viewer
+/// has already seen and would ignore.
+static NEXT_VERSION: AtomicU64 = AtomicU64::new(1);
 
 struct Job {
     key: String,
@@ -91,7 +97,7 @@ fn render_loop(rx: Receiver<Job>) {
             let mut slots = SLOTS.lock().unwrap();
             let slot = slots.entry(job.key).or_default();
             slot.frame = Some(Arc::new(frame));
-            slot.version += 1;
+            slot.version = NEXT_VERSION.fetch_add(1, Ordering::Relaxed);
         }
     }
 }
