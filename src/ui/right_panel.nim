@@ -138,6 +138,7 @@ gdobj RightPanel of MarginContainer:
     # Only the height: the width follows the panel (the page was drawn at
     # it), and a minimum width would feed back into it.
     self.page_rect.rect_min_size = vec2(0, h.float)
+    self.page_rect.visible = true
 
   method offset_x*(offset: float) {.gdexport.} =
     let width = self.rect_size.x
@@ -166,6 +167,9 @@ gdobj RightPanel of MarginContainer:
       if added and change.item != nil:
         state.push_flags DOCS_VISIBLE, DOCS_FOCUSED
         self.page_scroll.scroll_vertical = 0 # a sign opens at the top
+        # The picture is still the last sign's until the worker draws this
+        # one, which can take a while right after a level loads.
+        self.page_rect.visible = false
         self.show_page()
       if removed and change.item != nil:
         self.show_page()
