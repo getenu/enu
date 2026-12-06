@@ -1,0 +1,41 @@
+lock = true
+turn 180
+up 1
+
+# A page built by a script. Everything after `rules` runs again and again, and
+# `page shop:` describes the whole page each time. Enu works out what changed.
+# `md` adds Markdown to a page, and `on click:` runs when its element is
+# clicked.
+let shop = say("Loading...", width = 3, height = 4.5)
+
+var sold: seq[Bot]
+
+rules
+
+page shop:
+  style """
+    button {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 0.4em;
+      border: none;
+      border-radius: 0.4em;
+      background: #5b4b8a;
+      color: white;
+      font-size: 1em;
+      cursor: pointer;
+    }
+    button:hover { background: #7a67b5; }
+  """
+  md "# Bot Shop\nEvery bot is **free**, and none of them can be returned."
+  button "Make a bot":
+    on click:
+      sold.add Walker.new
+  if sold.len == 0:
+    p "No bots yet."
+  else:
+    p $sold.len & " bots sold. Here's how far each one has wandered off:"
+    ul:
+      for i, bot in sold:
+        let away = bot.position.distance_to(player.position)
+        li "Walker " & $(i + 1) & ": " & $int(away) & "m"

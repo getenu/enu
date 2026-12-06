@@ -1,0 +1,15 @@
+{
+  "id": "bot_flicker",
+  "start_transform": {
+    "basis": [
+      [1.0, 0.0, 0.0],
+      [0.0, 1.0, 0.0],
+      [0.0, 0.0, 1.0]
+    ],
+    "origin": [11.0, 0.0, -12.0]
+  },
+  "start_color": "GREEN",
+  "edits": {
+
+  }
+}
