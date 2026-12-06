@@ -33,6 +33,9 @@ const
     text-align: right; color: #7c7c7c;
   }
   hr { border: none; border-top: 1px solid #ffffff40; }
+  table { border-spacing: 0; margin: 0.4em 0; }
+  th, td { padding: 0.2em 0.6em; border-bottom: 1px solid #ffffff40; }
+  th { color: #96cbfe; text-align: left; }
 """
     ## The look of Enu's old signs: a translucent dark purple background,
     ## light blue headings, pink inline code, and code blocks between pink
@@ -110,7 +113,8 @@ proc highlight_blocks(html: string): string =
 
 proc markdown_html*(md: string): string =
   ## Dedented first, so text indented in a script's string isn't code.
-  highlight_blocks(markdown.markdown(md.dedent))
+  ## GitHub-flavoured, for tables and ~~strikethrough~~.
+  highlight_blocks(markdown.markdown(md.dedent, markdown.init_gfm_config()))
 
 proc body_html*(text: string, code: bool): string =
   ## `code` shows `text` as Nim code (signs made with `text_only`). Text that

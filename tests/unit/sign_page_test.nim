@@ -38,4 +38,9 @@ block line_numbers:
   doAssert "<span class=\"ln\">2</span>b" in html
   doAssert "<span class=\"ln\">3</span>" notin html
 
+block tables:
+  let html = sign_html("| a | b |\n| - | - |\n| 1 | 2 |", 20)
+  doAssert "<th>a</th>" in html
+  doAssert "<td>2</td>" in html
+
 echo "sign_page_test passed"
