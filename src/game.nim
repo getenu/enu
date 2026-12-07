@@ -961,6 +961,13 @@ gdobj Game of Node:
         ev.pressed = queued[0] == '+'
         parse_input_event(ev)
 
+    state.open_url_value.changes:
+      if added and change.item != "":
+        let url = state.open_url
+        state.open_url = ""
+        if shell_open(url) != godotcoretypes.Error.OK:
+          logger("err", \"Unable to open url {url}")
+
   method on_size_changed() =
     self.rescale_at = get_mono_time()
     self.set_panel_width()

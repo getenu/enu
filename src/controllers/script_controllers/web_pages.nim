@@ -402,9 +402,10 @@ proc link_at(page: Page, node: NodeId): string =
     n = ew_parent(page.view, n)
 
 proc follow_link(owner: Thing, href: string) =
-  ## Old-style links in a sign's `more`: `nim://` runs code in the sign's
-  ## owner, `thing://` opens a thing's code. Run after the pages are pumped:
-  ## the code can do anything, like reloading the level.
+  ## Links in a sign's `more`: `nim://` runs code in the sign's owner,
+  ## `thing://` opens a thing's code, and web and mail links open in the
+  ## browser. Run after the pages are pumped: the code can do anything, like
+  ## reloading the level.
   if href.starts_with("nim://"):
     owner.eval = href["nim://".len ..^ 1]
   elif href.starts_with("thing://"):
@@ -412,8 +413,11 @@ proc follow_link(owner: Thing, href: string) =
     state.things.value.walk_tree proc(thing: Thing) =
       if thing.id == id:
         state.player.coding = thing
+  elif href.starts_with("https://") or href.starts_with("http://") or
+      href.starts_with("mailto:"):
+    state.open_url = href
   else:
-    warn "links to pages outside Enu aren't supported yet", href
+    warn "unsupported link", href
 
 proc add_click(page: Page, node: NodeId, now: MonoTime) =
   if page.clicks.len == 0:

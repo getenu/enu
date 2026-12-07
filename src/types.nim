@@ -360,6 +360,9 @@ type
     frame_count* {.ignore.}: int
     disable_packed_chunks* {.ignore.}: bool # Runtime toggle for packed chunk format
     queued_action* {.local.}: string
+    open_url* {.local.}: string
+      ## A web link clicked in a page, for the main thread to open: the
+      ## worker can't do it on every platform.
     scale_factor* {.ignore.}: float
     worker_ctx_name* {.ignore.}: string
     server_ctx_name* {.local.}: string
