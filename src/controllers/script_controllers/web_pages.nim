@@ -15,7 +15,7 @@
 ## Changes are applied as differences, so a page that changes keeps whatever
 ## didn't, hover and press states included.
 
-import std/[tables, monotimes, times, strformat, algorithm, math, strutils, sequtils, uri]
+import std/[os, tables, monotimes, times, strformat, algorithm, math, strutils, sequtils, uri]
 import core, models/[signs, things]
 import ../../pages/[renderer, sign_page, page_tree]
 
@@ -531,10 +531,74 @@ proc read_clicks(player: Player, now: MonoTime) =
       page.add_click(node, now)
   clicks_read[player.id] = max(newest, 0)
 
+type TestClick = object
+  panel: bool ## in the side panel, after opening the sign; else on the sign
+  owner: string ## id of the thing whose sign to click
+  u, v: float32
+
+var
+  test_clicks {.threadvar.}: seq[TestClick]
+  test_clicks_read {.threadvar.}: bool
+  test_click_ready_at {.threadvar.}: MonoTime
+
+proc read_test_clicks() =
+  ## `ENU_TEST_PAGE_CLICKS`, for `nim test_multiplayer`: clicks for this Enu to
+  ## make on pages another machine built, as `sign|panel owner u v`, separated
+  ## by `;`.
+  test_clicks_read = true
+  for step in get_env("ENU_TEST_PAGE_CLICKS").split(';'):
+    let f = step.split_whitespace
+    if f.len == 4:
+      test_clicks.add TestClick(
+        panel: f[0] == "panel",
+        owner: f[1],
+        u: parse_float(f[2]),
+        v: parse_float(f[3]),
+      )
+
+proc sign_of(owner_id: string): Sign =
+  var found: Sign
+  state.things.value.walk_tree proc(thing: Thing) =
+    if found.is_nil and thing of Sign and ?Sign(thing).owner and
+        Sign(thing).owner.id == owner_id:
+      found = Sign(thing)
+  found
+
+proc drive_test_clicks(now: MonoTime) =
+  ## Makes the next test click once its page is showing here, the way the
+  ## main thread posts a player's clicks.
+  if not test_clicks_read:
+    read_test_clicks()
+  if test_clicks.len == 0:
+    return
+  let click = test_clicks[0]
+  let sign = sign_of(click.owner)
+  if sign.is_nil:
+    return
+  if click.panel and state.player.open_sign != sign:
+    state.player.open_sign = sign
+  let key = if click.panel: PANEL_KEY else: sign.id
+  let page = pages.get_or_default(key)
+  if page.is_nil or page.source != REMOTE or page.dirty or page.tree.root.is_nil:
+    test_click_ready_at = MonoTime()
+    return
+  # Give the picture a moment to settle, as a player would.
+  if test_click_ready_at == MonoTime():
+    test_click_ready_at = now + init_duration(seconds = 1)
+  if now < test_click_ready_at:
+    return
+  info "test click", key, u = click.u, v = click.v
+  for kind in [POINTER_MOVE, POINTER_DOWN, POINTER_UP]:
+    discard ew_post_pointer(key.cstring, kind, click.u, click.v)
+  test_clicks.delete 0
+  test_click_ready_at = now + init_duration(seconds = 2)
+
 proc pump_pages*() =
   ## Before scripts run: apply pointer events from the main thread, and clicks
   ## other players made.
   let now = get_mono_time()
+  if ?get_env("ENU_TEST_PAGE_CLICKS"):
+    drive_test_clicks(now)
   for thing in state.things.value:
     if thing of Player and thing != state.player:
       Player(thing).read_clicks(now)
