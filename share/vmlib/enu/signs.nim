@@ -93,11 +93,6 @@ proc say*(
 
     self.speech = result
 
-    if self of Build and height > 1.0:
-      result.position = result.position + (UP * (height - 1.0))
-    elif self of Bot:
-      result.position = result.position + (UP * 2) + (LEFT * 1)
-
 proc say*(self: Thing) =
   ## Put the thing's sign away, if it has one.
   if ?self.speech:

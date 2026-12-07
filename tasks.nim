@@ -529,9 +529,47 @@ proc run_tests(names: openArray[string]) =
 task test, "fast default tests (unit + vm); run test_all for the full suite":
   run_tests ["test_unit", "test_vm"]
 
-task test_all, "full test suite (unit + vm + world + sandbox + mcp)":
+task test_multiplayer,
+  "run two-instance tests: a host, and a second Enu that joins it":
+  # The host runs tests/worlds/multiplayer-pages with --enu-test. The second
+  # Enu joins it and makes the clicks in ENU_TEST_PAGE_CLICKS on pages the
+  # host built, the way a player would; the host checks they arrived. Both
+  # log to files, and a watchdog stops them if the host hasn't finished in
+  # six minutes. Not on Windows (it needs a shell to run the two at once).
+  let
+    world = this_dir() / "tests/worlds"
+    bin = godot_bin()
+    logs = this_dir() / "scratch"
+    host_log = logs / "multiplayer-host.log"
+    client_log = logs / "multiplayer-client.log"
+    clicks =
+      "sign build_remote_pages 0.5 0.5;panel build_remote_pages 0.5 0.5"
+  mk_dir logs
+  p &"Running multiplayer test (logs: {host_log}, {client_log})"
+  let script = &"""
+port=$((40000 + RANDOM % 20000))
+{bin} --world {world} --level multiplayer-pages --enu-test --minimized \
+  --listen 127.0.0.1:$port scenes/game.tscn --temp-workdir > {host_log} 2>&1 &
+host=$!
+sleep 8
+ENU_TEST_PAGE_CLICKS='{clicks}' {bin} --connect 127.0.0.1:$port --minimized \
+  --temp-workdir scenes/game.tscn > {client_log} 2>&1 &
+client=$!
+(sleep 360 && kill $host $client) > /dev/null 2>&1 &
+watchdog=$!
+wait $host
+status=$?
+pkill -P $watchdog 2>/dev/null
+kill $client $watchdog 2>/dev/null
+grep -E "\[OK\]|\[FAIL\]|was false|tests run" {host_log}
+exit $status
+"""
+  exec "cd app && bash -c " & quote_shell(script)
+
+task test_all, "full test suite (unit + vm + world + multiplayer + sandbox + mcp)":
   run_tests [
-    "test_unit", "test_vm", "test_world", "test_sandbox", "test_mcp", "check_bakes"
+    "test_unit", "test_vm", "test_world", "test_multiplayer", "test_sandbox",
+    "test_mcp", "check_bakes"
   ]
 
 proc find_and_copy_dlls(dep_path, dest: string, dlls: varargs[string]) =

@@ -381,6 +381,8 @@ proc on_mesh_baked*(self: FramePlayer, chunk_id: Vector3, tag: int, mesh: Mesh) 
   ## unconditionally. It goes on screen now if it's the frame on screen;
   ## otherwise the chunk picks it up on a later flip. (nil is a valid mesh: an
   ## all-hole chunk bakes to nothing.)
+  if self.model.current_frame_value.destroyed:
+    return # the build went (a level change) while this chunk was baking
   if chunk_id notin self.missing:
     return
   let entry = self.missing[chunk_id]

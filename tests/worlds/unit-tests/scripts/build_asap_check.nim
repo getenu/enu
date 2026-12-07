@@ -35,4 +35,17 @@ suite "Scripts finishing":
     sleep 0.5
     check walker.position.distance_to(start) > 0.5
 
+  test "a bot instance made a block up settles on the ground":
+    # Further up, a bot waits in the air until it has stood on something.
+    let walker = quick_walker.new(position = vec3(72, 1, -60))
+    sleep 3.0
+    check walker.position.y < 0.5
+
+  test "a prototype's all is the copies made of it":
+    let before = quick_walker.all.len
+    discard quick_walker.new(position = vec3(76, 0, -60))
+    check quick_walker.all.len == before + 1
+    for walker in quick_walker.all:
+      check walker != quick_walker
+
 test_summary()

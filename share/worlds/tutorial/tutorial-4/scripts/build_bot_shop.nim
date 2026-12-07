@@ -8,8 +8,6 @@ up 1
 # clicked. The page is on the sign and, with `more`, in the side panel too.
 let shop = say("Loading...", width = 3, height = 4.5)
 
-var sold: seq[Bot]
-
 rules
 
 let store = page:
@@ -31,15 +29,17 @@ let store = page:
   button "Make a bot":
     on click:
       # On the ground in front of the shop: the turtle is up by the sign.
-      sold.add Walker.new(position = me.position + vec3(0, 0, 2))
-  if sold.len == 0:
+      Walker.new(position = me.position + vec3(0, 0, 2))
+  if Walker.all.len == 0:
     p "No bots yet."
   else:
-    p $sold.len & " bots sold. Here's how far each one has wandered off:"
+    p $Walker.all.len & " bots sold. Here's how far each one has wandered off:"
     ul:
-      for i, bot in sold:
+      var n = 0
+      for bot in Walker.all:
+        inc n
         let away = bot.position.distance_to(player.position)
-        li "Walker " & $(i + 1) & ": " & $int(away) & "m"
+        li "Walker " & $n & ": " & $int(away) & "m"
 
 shop.page = store
 shop.more = store

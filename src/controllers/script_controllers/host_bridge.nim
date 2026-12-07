@@ -492,7 +492,7 @@ proc start_position(self: Thing): Vector3 =
   if GLOBAL in self.global_flags:
     self.start_transform.origin
   else:
-    self.start_transform.origin.global_from(self.parent)
+    self.start_transform.origin.world_from(self.parent)
 
 proc position_set(self: Thing, position: Vector3) =
   var position = position
@@ -502,7 +502,7 @@ proc position_set(self: Thing, position: Vector3) =
   if GLOBAL in self.global_flags:
     self.set_pivot_local(position)
   else:
-    self.set_pivot_local(position.local_to(self.parent))
+    self.set_pivot_local(position.local_into(self.parent))
   if self of Player:
     # a teleport lands at rest; touched so it's sent even when it reads zero here
     self.velocity_value.touch(vec3())
@@ -511,7 +511,7 @@ proc start_position_set(self: Thing, position: Vector3) =
   if GLOBAL in self.global_flags:
     self.start_transform.origin := position
   else:
-    self.start_transform.origin := position.local_to(self.parent)
+    self.start_transform.origin := position.local_into(self.parent)
   self.global_flags += DIRTY
 
 proc reset_anchor(self: Thing) =
@@ -766,7 +766,9 @@ proc initial_position(self: Build): Vector3 =
   self.initial_position
 
 proc draw_position(self: Build): Vector3 =
-  self.position + self.draw_transform.origin
+  ## Where the turtle is in the world, through the build's rotation, scale
+  ## and anchor, as its blocks are drawn.
+  self.draw_transform.origin.world_from(self)
 
 proc advance(self: Build, steps: float) =
   ## Translate the turtle's draw_position by `steps` along its current
@@ -779,11 +781,7 @@ proc advance(self: Build, steps: float) =
   self.sync_turtle()
 
 proc draw_position_set(self: Build, position: Vector3) =
-  if GLOBAL in self.global_flags:
-    self.draw_transform_value.origin = position - self.position
-  else:
-    self.draw_transform_value.origin =
-      (position - self.position).local_to(self.parent)
+  self.draw_transform_value.origin = position.local_into(self)
   self.sync_turtle()
 
 proc pen(self: Build): Pen =
@@ -923,11 +921,18 @@ proc new_markdown_sign(
     size: float,
     billboard: bool,
 ): Thing =
+  # Raised so a build's sign sits on top of the turtle, and a bot's beside
+  # its head. In the thing's own space, so it scales and turns with it.
+  var transform = drop_transform(thing)
+  if thing of Build and height > 1.0:
+    transform.origin += UP * (height - 1.0)
+  elif thing of Bot:
+    transform.origin += UP * 2 + LEFT
   result = Sign.init(
     message,
     more = more,
     owner = self.active_thing,
-    transform = drop_transform(thing),
+    transform = transform,
     width = width,
     height = height,
     size = size,
@@ -1081,21 +1086,15 @@ proc tight_voxel_aabb(self: Build): tuple[present: bool, lo, hi: Vector3] =
   (any_voxel, lo, hi)
 
 proc world_aabb(thing: Thing, lo, hi: Vector3): WorldBox =
-  # Transform all 8 corners of the local-space AABB through the
-  # thing's own transform, then walk the parent chain accumulating
-  # parent origins (mirroring `global_from` / the position getter).
-  # Re-fit to an axis-aligned box at the end.
+  # Transform all 8 corners of the local-space AABB into the world, then
+  # re-fit to an axis-aligned box.
   var w_lo = vec3(float.high, float.high, float.high)
   var w_hi = vec3(-float.high, -float.high, -float.high)
-  let t = thing.transform
+  let t = thing.world_transform
   for cx in [lo.x, hi.x]:
     for cy in [lo.y, hi.y]:
       for cz in [lo.z, hi.z]:
-        var p = t.basis.xform(vec3(cx, cy, cz)) + t.origin
-        var parent = thing.parent
-        while parent != nil:
-          p += parent.transform.origin
-          parent = parent.parent
+        let p = t.apply(vec3(cx, cy, cz))
         if p.x < w_lo.x: w_lo.x = p.x
         if p.y < w_lo.y: w_lo.y = p.y
         if p.z < w_lo.z: w_lo.z = p.z
@@ -1182,35 +1181,21 @@ proc box_intersects(a, b: WorldBox): bool {.inline.} =
     a.min.y >= b.max.y or a.max.z <= b.min.z or a.min.z >= b.max.z
   )
 
-proc world_offset(thing: Thing): Vector3 =
-  # Sum parent origins so per-voxel coords resolve to world space,
-  # mirroring `global_from` / `world_aabb`. Used by the query API to
-  # walk voxels in world coordinates without re-traversing the thing
-  # tree for each lookup.
-  var p = thing.parent
-  while p != nil:
-    result += p.transform.origin
-    p = p.parent
-
 proc voxel_overlaps(a: Build, b: Build): bool =
   # True if any visible voxel of `a` falls inside a visible voxel of
   # `b` (and vice versa). Iterates `a`'s voxels, projects each into
   # `b`'s local coords, and looks up. Cost scales with `a`'s voxel
   # count; pick the smaller build as `a` when both extents are big.
   let
-    ta = a.transform
-    offset_a = a.world_offset
-    tb = b.transform
-    offset_b = b.world_offset
-    tb_basis_inv = tb.basis.inverse
-    b_origin_world = tb.origin + offset_b
+    ta = a.world_transform
+    tb_inv = b.world_transform.inverted
   for (pos, info) in a.voxels.all_voxels:
     if info.kind == HOLE or info.color == ACTION_COLORS[ERASER]:
       continue
     # World position of `a`'s voxel centre.
-    let world = ta.basis.xform(pos + vec3(0.5, 0.5, 0.5)) + ta.origin + offset_a
-    # Translate into `b`'s local frame, then floor to voxel coords.
-    let in_b_local = tb_basis_inv.xform(world - b_origin_world)
+    let world = ta.apply(pos + vec3(0.5, 0.5, 0.5))
+    # Into `b`'s local frame, then floor to voxel coords.
+    let in_b_local = tb_inv.apply(world)
     let cell = vec3(in_b_local.x.floor, in_b_local.y.floor, in_b_local.z.floor)
     if cell in b:
       let info_b = b.voxel_info(cell)
@@ -1254,15 +1239,13 @@ proc voxels_in_box*(box: WorldBox): bool =
   const CELL_PROBE_CAP = 32768
 
   proc scan_voxels(build: Build): bool =
-    let
-      t = build.transform
-      offset = build.world_offset
+    let t = build.world_transform
     for (pos, info) in build.voxels.all_voxels:
       if info.kind == HOLE or info.color == ACTION_COLORS[ERASER]:
         continue
       let
-        a = t.basis.xform(pos) + t.origin + offset
-        b = t.basis.xform(pos + vec3(1, 1, 1)) + t.origin + offset
+        a = t.apply(pos)
+        b = t.apply(pos + vec3(1, 1, 1))
         vlo = vec3(min(a.x, b.x), min(a.y, b.y), min(a.z, b.z))
         vhi = vec3(max(a.x, b.x), max(a.y, b.y), max(a.z, b.z))
       if box_intersects((vlo, vhi), box):
@@ -1270,9 +1253,9 @@ proc voxels_in_box*(box: WorldBox): bool =
     false
 
   proc probe_cells(build: Build): bool =
-    # Identity mapping: local voxel [p, p+1) sits at world p + origin +
-    # offset. It intersects the half-open box iff p > lo - 1 and p < hi.
-    let origin = build.transform.origin + build.world_offset
+    # Identity mapping: local voxel [p, p+1) sits at world p + origin. It
+    # intersects the half-open box iff p > lo - 1 and p < hi.
+    let origin = build.world_transform.origin
     let lo = box.min - origin
     let hi = box.max - origin
     for x in (int(floor(lo.x - 1.0)) + 1) ..< int(ceil(hi.x)):
@@ -1295,10 +1278,7 @@ proc voxels_in_box*(box: WorldBox): bool =
       if local.size.x >= 0:
         let wb = world_aabb(build, local.position, local.position + local.size)
         if box_intersects(wb, box):
-          let euler = build.transform.basis.get_euler()
-          let grid_aligned =
-            abs(euler.x) < 0.001 and abs(euler.y) < 0.001 and
-            abs(euler.z) < 0.001 and abs(build.scale - 1.0) < 0.001
+          let grid_aligned = build.world_transform.grid_aligned
           let cells =
             (box.max.x - box.min.x + 1) * (box.max.y - box.min.y + 1) *
             (box.max.z - box.min.z + 1)
@@ -1404,15 +1384,12 @@ proc find_voxel_overlaps(limit: int = 50): string =
       let build = Build(thing)
       # Skip scaled/rotated builds — their voxel-to-world mapping isn't a
       # simple translation and overlap reports would be misleading.
-      let euler = build.transform.basis.get_euler()
-      let basis_is_identity =
-        abs(euler.x) < 0.001 and abs(euler.y) < 0.001 and abs(euler.z) < 0.001
-      let scale_is_one = abs(build.scale - 1.0) < 0.001
-      if basis_is_identity and scale_is_one:
+      let t = build.world_transform
+      if t.grid_aligned:
         for (local_pos, info) in build.voxels.all_voxels:
           if info.kind == HOLE or info.color == ACTION_COLORS[ERASER]:
             continue
-          let global_pos = local_pos.global_from(build)
+          let global_pos = local_pos + t.origin
           if global_pos notin occupants:
             occupants[global_pos] = @[]
           if build.id notin occupants[global_pos]:

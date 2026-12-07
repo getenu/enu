@@ -21,6 +21,17 @@ var after_switch = 0
   inc after_switch # the pass still finishes
   two -> done
 
+var keen = true
+
+- asks_states:
+  -> one as first
+  if first and keen: # a state's name, and a plain bool
+    visits.add "in first"
+    first -> two
+  if not first and two:
+    visits.add "in two"
+    two -> done
+
 var touching = false
 var steps = 0
 var ons = 0
@@ -282,5 +293,12 @@ suite "Rules":
     visits = @[]
     aliased_start()
     check visits == @["one"]
+
+  test "a state's name asks whether the machine is in it":
+    visits = @[]
+    asks_states()
+    check "in first" in visits
+    check "in two" in visits
+    check visits.find("in first") < visits.find("in two")
 
 test_summary()

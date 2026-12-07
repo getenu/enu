@@ -96,7 +96,7 @@ proc position*(self: Thing): Vector3 =
   if GLOBAL in self.global_flags:
     self.pivot_local
   else:
-    self.pivot_local.global_from(self.parent)
+    self.pivot_local.world_from(self.parent)
 
 proc rotation*(self: Thing): float =
   ## Yaw in degrees. Players track yaw directly; everyone else derives it

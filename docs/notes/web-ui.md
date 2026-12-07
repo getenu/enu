@@ -145,7 +145,9 @@ hover and press states included.
   plain sign, an `html=` page updated every pass, and a shared `page:` with
   `md` all showed on the second machine. Remote clicks are covered by
   `tests/unit/page_tree_test.nim` (described, rebuilt, clicked, found by
-  path), not yet with a real click from a second machine.
+  path), and end to end by `nim test_multiplayer`: a second Enu joins a
+  host, clicks a page on a sign and in its side panel
+  (`ENU_TEST_PAGE_CLICKS`), and the host's test checks both arrived.
 - Size, `tests/bench/page_bench.nim`: 500 keyed rows of five elements (77 KB
   described), release build. Parse 0.7 ms; unchanged compare 0.04 ms; one
   count changed or one row moved 1.6 ms (parse, diff and apply); layout

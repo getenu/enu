@@ -279,41 +279,47 @@ import pkg/godot
 import ed
 export ed
 
-proc global_from*(self: Vector3, thing: Thing): Vector3 =
-  result = self
-  var thing = thing
-  while thing != nil:
-    result += thing.transform.origin
-    thing = thing.parent
+# In Nim, not through Godot's API: they work without Godot (unit tests), and
+# run per voxel in queries.
 
-proc local_to*(self: Vector3, thing: Thing): Vector3 =
-  result = self
+proc apply*(t: Transform, point: Vector3): Vector3 =
+  t.basis.xform(point) + t.origin
+
+proc then_into*(inner, outer: Transform): Transform =
+  ## `inner` followed by `outer`: Godot's `outer * inner`.
+  result.basis = outer.basis * inner.basis
+  result.origin = outer.apply(inner.origin)
+
+proc inverted*(t: Transform): Transform =
+  ## Undoes `t`, scale included.
+  result.basis = t.basis.inverse
+  result.origin = result.basis.xform(-t.origin)
+
+proc world_transform*(thing: Thing): Transform =
+  ## `thing`-local -> world: its transform and every parent's, whole
+  ## (rotation and scale too, as its node shows it). A GLOBAL thing is placed
+  ## in the world, so its parents don't move it.
+  result = thing.transform
   var thing = thing
-  while thing != nil:
-    result -= thing.transform.origin
+  while GLOBAL notin thing.global_flags and ?thing.parent:
     thing = thing.parent
+    result = result.then_into(thing.transform)
 
 proc world_from*(self: Vector3, thing: Thing): Vector3 =
-  ## Local point -> world through each ancestor's FULL transform, so it's
-  ## correct on rotated/scaled things. `global_from` above only sums origins,
-  ## which silently breaks once a thing has turned: a point on a rotated
-  ## platform maps to where it would be had the platform never rotated. The
-  ## exact inverse of the node's `to_local`.
-  result = self
-  var thing = thing
-  while thing != nil:
-    let transform = thing.transform
-    result = transform.basis.xform(result) + transform.origin
-    thing = thing.parent
+  ## A point in `thing`'s space, in the world. Nil `thing` is the world.
+  if thing.is_nil: self else: thing.world_transform.apply(self)
 
 proc local_into*(self: Vector3, thing: Thing): Vector3 =
-  ## Inverse of `world_from`: world point -> `thing`-local through each
-  ## ancestor's full transform (root's inverse applied first, `thing`'s last).
-  ## affine_inverse-based — `xform_inv` assumes an orthonormal basis, and
-  ## scale lives in the basis.
-  if thing.is_nil:
-    return self
-  thing.transform.affine_inverse.xform_vector3(self.local_into(thing.parent))
+  ## Inverse of `world_from`: a world point in `thing`'s space.
+  if thing.is_nil: self else: thing.world_transform.inverted.apply(self)
+
+proc grid_aligned*(t: Transform): bool =
+  ## Neither rotated nor scaled, so voxel cells line up with world cells.
+  let b = t.basis
+  for (v, axis) in [(b.x, vec3(1, 0, 0)), (b.y, vec3(0, 1, 0)), (b.z, vec3(0, 0, 1))]:
+    if (v - axis).length > 0.001:
+      return false
+  true
 
 proc `+=`*(self: Ed[string], str: string) =
   self.value = self.value & str

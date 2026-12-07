@@ -44,6 +44,13 @@ To create a new instance with specific property values:
 var ghost2 = Ghost.new(spookiness = 11)
 ```
 
+`.all` lists every instance made so far, wherever it was made:
+
+```nim
+for ghost in Ghost.all:
+  ghost.spookiness = 0
+```
+
 Parameters can have a default value (`spookiness = 10`), which makes them
 optional when creating a new instance. If they should be required, or there's no
 reasonable default value to use, specify a type (`spookiness: int`) instead, or

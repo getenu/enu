@@ -184,6 +184,57 @@ proc is_loop(n: NimNode): bool =
 proc query_key(n: NimNode): string =
   n.line_info
 
+macro state_named*(name: untyped): untyped =
+  ## Whether the machine is in the state called `name`. Checked like the
+  ## states in transitions, so a misspelled one is an error.
+  current_loop().from_states.add (name.str_val, name.copy_nim_node)
+  let state = name.str_val
+  result = quote:
+    current_state == `state`
+
+macro state_question*(name: untyped): untyped =
+  ## A name used as a yes/no question in rules. A state the rules already
+  ## know (from a transition above) asks whether the machine is in it. Any
+  ## other name: a bool (or a call that gives one) is itself, and an action
+  ## or a name given with `as` further down asks about that state.
+  ## `if not win_game:`
+  if name.str_val in current_loop().states:
+    return new_call(bind_sym"state_named", name)
+  result = quote:
+    when not declared(`name`):
+      state_named(`name`)
+    elif compiles(
+      block:
+        let answer: bool = `name`
+    ):
+      `name`
+    elif compiles(
+      block:
+        let answer: bool = `name`()
+    ):
+      `name`()
+    elif compiles(`name`()) and not compiles(
+      block:
+        let answer = `name`()
+    ):
+      state_named(`name`) # an action: a command that gives nothing back
+    else:
+      `name` # whatever the usual error is
+
+proc state_questions(n: NimNode): NimNode =
+  ## Wraps the names a condition asks about as yes or no: the whole of it,
+  ## or the sides of `not`, `and` and `or`.
+  if n.kind == nnkIdent and not n.eq_ident("true") and not n.eq_ident("false"):
+    new_call(bind_sym"state_question", n)
+  elif n.kind == nnkPrefix and n[0].eq_ident("not"):
+    nnkPrefix.new_tree(n[0], state_questions(n[1]))
+  elif n.kind == nnkInfix and (n[0].eq_ident("and") or n[0].eq_ident("or")):
+    nnkInfix.new_tree(n[0], state_questions(n[1]), state_questions(n[2]))
+  elif n.kind == nnkPar and n.len == 1:
+    nnkPar.new_tree(state_questions(n[0]))
+  else:
+    n
+
 proc rewrite_condition(n: NimNode, parent: var string): NimNode =
   ## Rewrites the queries (`q as name`) in an `if` condition, left to right.
   ## Each is nested in the one before it; `parent` ends as the last one,
@@ -218,7 +269,7 @@ proc rewrite_queries(n: NimNode, parent: string): NimNode =
     for branch in n:
       if branch.kind in {nnkElifBranch, nnkElifExpr}:
         var nested = parent
-        let condition = rewrite_condition(branch[0], nested)
+        let condition = rewrite_condition(state_questions(branch[0]), nested)
         result.add branch.kind.new_tree(condition, rewrite_queries(branch[1], nested))
       else:
         result.add rewrite_queries(branch, parent)

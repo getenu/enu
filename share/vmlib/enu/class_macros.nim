@@ -228,6 +228,15 @@ proc build_class(name_node: NimNode, base_type: NimNode): NimNode =
       let home {.inject.} = PositionOffset(position: me.local_position)
       let `var_name`* {.inject.} = me
       `ctors`
+
+      proc all*(proto: `type_name`): Query[seq[`type_name`]] =
+        ## Every copy of this prototype in the world, made with `.new`:
+        ## `for walker in Walker.all:`.
+        var copies: seq[`type_name`]
+        for thing in Thing.all:
+          if thing of `type_name` and thing != Thing(proto):
+            copies.add `type_name`(thing)
+        Query.init copies
   ).fix_line_info(name_node_actual)
 
 proc pop_name_node(ast: NimNode): tuple[start: NimNode, name_node: NimNode] =
