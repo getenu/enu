@@ -46,6 +46,19 @@ from several.
 - `(any, -command2, -command3)` - Switch from any command except `command2` and
   `command3`.
 
+### Asking which command is running
+
+In rules, a command's name on its own asks whether it's the one running:
+
+```nim
+if not win_game and player.hit:
+  say "Not yet! Find the gem first."
+```
+
+It also stands in for an exclusion list: `if not win_game: others -> hide`
+switches to `hide` from anything but `win_game`, like
+`(others, -win_game) -> hide`.
+
 ### When do rules run?
 
 Rules are checked over and over: every frame while a command is running, again

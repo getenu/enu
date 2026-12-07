@@ -125,10 +125,13 @@ The shipped levels, the agent skills and examples, and the book's chapter
 (now "Rules", under `docs/book/rules/`) use the new syntax. Loops nested
 inside procs stay `loop:`, which still works.
 
-Not built yet:
-
-- **State names as yes/no questions** (`if not win_game:`), in place of
-  exclusion lists like `(others, -win_game)`.
+- **State names as yes/no questions** (built): in rules, `if win_game:` and
+  `if not win_game:` ask whether the machine is in that state, in place of
+  exclusion lists like `(others, -win_game)`. A bare name in a condition is
+  a state if a transition above names it, or if it's an action (a command
+  that gives nothing back) or isn't declared (a name given with `as`). A
+  bool, or a call that gives one, stays itself. A misspelled state is an
+  error, like one in a transition.
 
 What I'd avoid:
 
