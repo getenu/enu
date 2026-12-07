@@ -286,6 +286,14 @@ method on_begin_turn*(
 ): Callback {.base, gcsafe.} =
   fail "override me"
 
+proc code_source*(self: Thing): Thing =
+  ## The thing whose code decides where this one runs: itself, or for a copy
+  ## made with `.new` (which has no code of its own), the thing that made it.
+  ## Uses `parent`, not `clone_of`, which only the worker knows.
+  result = self
+  while result.code.owner == "" and ?result.parent:
+    result = result.parent
+
 method clone*(self: Thing, clone_to: Thing, id: string): Thing {.base, gcsafe.} =
   fail "override me"
 

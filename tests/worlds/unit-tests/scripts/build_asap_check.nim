@@ -28,4 +28,11 @@ suite "Scripts finishing":
     let walker = quick_walker.new
     check walker.position.distance_to(turtle) < 0.01
 
+  test "a bot instance moves smoothly, not in jumps":
+    let walker = strider.new(position = vec3(68, 0, -60))
+    sleep 0.5
+    let start = walker.position
+    sleep 0.5
+    check walker.position.distance_to(start) > 0.5
+
 test_summary()

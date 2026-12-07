@@ -814,7 +814,8 @@ proc worker_thread(params: (EdContext, GameState)) {.gcsafe.} =
 
       var to_process: seq[Thing]
       state.things.value.walk_tree proc(thing: Thing) =
-        if thing.code.runner == Ed.thread_ctx.id and ?thing.script_ctx:
+        if thing.code_source.code.runner == Ed.thread_ctx.id and
+            ?thing.script_ctx:
           if thing.script_ctx.running:
             thing.global_flags += SCRIPT_RUNNING
           else:

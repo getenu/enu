@@ -651,7 +651,7 @@ gdobj BotNode of KinematicBody:
         if SCRIPT_RUNNING in self.model.global_flags and bot.velocity.length > 0:
           discard self.move_and_slide(self.model.velocity, UP)
         self.ride_and_fall(delta)
-      if self.model.code.owner == state.worker_ctx_name:
+      if self.model.code_source.code.owner == state.worker_ctx_name:
         self.model.transform_value.pause self.transform_zid:
           self.model.transform = self.transform
 

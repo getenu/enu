@@ -1,0 +1,15 @@
+{
+  "id": "bot_strider",
+  "start_transform": {
+    "basis": [
+      [1.0, 0.0, 0.0],
+      [0.0, 1.0, 0.0],
+      [0.0, 0.0, 1.0]
+    ],
+    "origin": [28.0, 0.0, 0.0]
+  },
+  "start_color": "BLACK",
+  "edits": {
+    
+  }
+}
