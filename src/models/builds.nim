@@ -860,7 +860,7 @@ proc remove(self: Build) =
       self.remove_if_empty()
 
 proc fire(self: Build) =
-  # Full transform, not global_from: on a rotated platform the origin-only sum
+  # Full transform: on a rotated platform an origin-only sum
   # drops the rotation, so the dropped bot lands blocks from the aim target.
   let global_point = self.target_point.world_from(self)
   if state.player.tool notin {DISABLED, Tools.NONE, CODE_MODE, PLACE_BOT}:

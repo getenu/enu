@@ -132,7 +132,7 @@ method clone*(self: Bot, clone_to: Thing, id: string): Thing =
     # in the world, so turn the turtle's spot into a world position.
     let turtle = Build(clone_to).draw_transform
     transform.basis = transform.basis * turtle.basis
-    transform.origin = turtle.origin.global_from(clone_to)
+    transform.origin = turtle.origin.world_from(clone_to)
   result = Bot.init(
     id = id,
     transform = transform,
