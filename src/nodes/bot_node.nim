@@ -556,8 +556,9 @@ gdobj BotNode of KinematicBody:
     # An explicitly-adopted (nested) bot is carried by the scene graph — that's
     # the point of adopt. This proc's math is world-space (translation would be
     # parent-local here, and the ride would re-apply motion the engine already
-    # composed), so it must not run for nested bots.
-    if ?self.model.parent:
+    # composed), so it must not run for nested bots. Copies made with `.new`
+    # have a parent too, but they're global: in the world, so they fall.
+    if ?self.model.parent and GLOBAL notin self.model.global_flags:
       return
     # An agent's camera bot is put where a shot needs it, often mid-air; it
     # mustn't drop to the ground before the picture is taken.

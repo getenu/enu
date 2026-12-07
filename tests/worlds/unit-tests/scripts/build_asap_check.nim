@@ -35,4 +35,10 @@ suite "Scripts finishing":
     sleep 0.5
     check walker.position.distance_to(start) > 0.5
 
+  test "a bot instance made a block up settles on the ground":
+    # Further up, a bot waits in the air until it has stood on something.
+    let walker = quick_walker.new(position = vec3(72, 1, -60))
+    sleep 3.0
+    check walker.position.y < 0.5
+
 test_summary()
