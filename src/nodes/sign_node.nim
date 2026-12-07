@@ -1,4 +1,4 @@
-import std/[monotimes, times]
+import std/[monotimes, times, math]
 import pkg/[godot]
 import
   godotapi/[
@@ -21,6 +21,9 @@ gdobj SignNode of Spatial:
     ## highlighted.
   var shape: CollisionShape
   var quad: QuadMesh
+  var back: MeshInstance
+    ## Plain black, facing the other way: the page only draws its front, so
+    ## it isn't seen mirrored from behind.
   var web_tex: ImageTexture
   var web_bytes: PoolByteArray
   var web_still: float ## seconds since the picture last changed
@@ -31,6 +34,9 @@ gdobj SignNode of Spatial:
     ## Version of the last frame shown from the sign's page (0: none yet).
 
   proc set_visibility() =
+    # Hidden signs shown in god mode are see-through, so they get no back.
+    self.back.visible =
+      VISIBLE in self.model.global_flags and not self.model.billboard
     if VISIBLE in self.model.global_flags:
       self.visible = true
       self.material.params_blend_mode = spatial_material.BLEND_MODE_MIX
@@ -135,6 +141,16 @@ gdobj SignNode of Spatial:
     # page instead.
     self.material.flags_unshaded = true
     self.material.albedo_color = init_color(1, 1, 1)
+    self.material.params_cull_mode = CULL_BACK
+    let back_material = gdnew[SpatialMaterial]()
+    back_material.flags_unshaded = true
+    back_material.albedo_color = init_color(0, 0, 0)
+    self.back = gdnew[MeshInstance]()
+    self.back.mesh = self.quad # the same quad, so it resizes with the page
+    self.back.material_override = back_material
+    self.back.rotate_y(PI)
+    self.back.visible = not self.model.billboard
+    mesh.add_child(self.back)
     self.glow_pass = gdnew[SpatialMaterial]()
     self.glow_pass.flags_unshaded = true
     self.glow_pass.params_blend_mode = spatial_material.BLEND_MODE_ADD
