@@ -24,12 +24,13 @@ speed = 3
   """
   sleep 6
 
-loop:
-  nil -> wander
-  if start_position.far(12):
-    wander -> come_home
-  if start_position.near(4):
-    come_home -> wander
-  if player.near(8):
-    (wander, come_home) ==> greet
-  greet -> wander
+rules
+
+-> wander
+if start_position.far(12):
+  wander -> come_home
+if start_position.near(4):
+  come_home -> wander
+if player.near(8):
+  (wander, come_home) -> greet now
+greet -> wander

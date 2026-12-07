@@ -103,7 +103,7 @@ block:
   for s in all_signs(): s.show = false
   for p in all_players(): p.show = false   # kills the self-model
 ```
-Adjust the id filter per level — hide anything with a `loop:`/`move me`
+Adjust the id filter per level — hide anything with `rules`/`move`
 or its own `play()` (frame-animated gulls, etc.). Static builds (terrain,
 trees, huts) can stay.
 

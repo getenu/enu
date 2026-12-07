@@ -26,12 +26,13 @@ say "Hello!"
   turn player
   forward 3
 
-loop:
-  nil -> idle
-  if player.near(8):
-    idle -> follow
-  if player.far(15):
-    follow -> idle
+rules
+
+-> idle
+if player.near(8):
+  idle -> follow
+if player.far(15):
+  follow -> idle
 ```
 
 ### Signs and dialog

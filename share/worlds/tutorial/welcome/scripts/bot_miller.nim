@@ -120,13 +120,14 @@ proc sync_world() =
   turn player
   sleep 3
 
-loop:
-  nil -> wander
-  if start_position.far(6):
-    wander -> come_home
-  if start_position.near(2):
-    come_home -> wander
-  if player.near(9):
-    (wander, come_home) ==> greet
-  if player.far(11):    # hold still and face them while they're close
-    greet -> wander
+rules
+
+-> wander
+if start_position.far(6):
+  wander -> come_home
+if start_position.near(2):
+  come_home -> wander
+if player.near(9):
+  (wander, come_home) -> greet now
+if player.far(11):    # hold still and face them while they're close
+  greet -> wander

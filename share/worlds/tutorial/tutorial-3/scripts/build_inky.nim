@@ -1,5 +1,5 @@
 name inky(charge_player = false)
-move me
+move
 
 -explore:
   speed = 3
@@ -54,29 +54,30 @@ move me
   player.playing = false
   player = nil
 
-loop:
-  if not ?player:
-    any ==> sleep
-    continue
-  nil -> sleep
-  if not maze.building:
-    sleep -> explore
-  if charge_player:
-    (explore, hunt, attack) ==> charge
-    charge_player = false
+rules
 
-  if hit(player) and over(player):
-    others ==> win_game
-  elif hit(player):
-    (others, -win_game) ==> lose_game
+if not ?player:
+  any -> sleep now
+  continue
+-> sleep
+if not maze.building:
+  sleep -> explore
+if charge_player:
+  (explore, hunt, attack) -> charge now
+  charge_player = false
 
-  if sees(player, 150):
-    (hunt, explore) ==> attack
-  else:
-    attack -> charge
-  charge -> hunt
+if hit(player) and over(player):
+  others -> win_game now
+elif hit(player):
+  (others, -win_game) -> lose_game now
 
-  if player.far(60):
-    hunt -> explore
-  (win_game, lose_game) -> reset
-  reset -> explore
+if sees(player, 150):
+  (hunt, explore) -> attack now
+else:
+  attack -> charge
+charge -> hunt
+
+if player.far(60):
+  hunt -> explore
+(win_game, lose_game) -> reset
+reset -> explore

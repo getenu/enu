@@ -15,6 +15,7 @@ let text =
 
   - Load Enu Welcome
   - Load Tutorial
+  - Load Pages Examples
   - Clear Changes and Reset Examples
   """
 
@@ -28,6 +29,9 @@ let more =
 
   - [Load Tutorial](<nim://load_level("tutorial-1")>) - Leave this level and
     load the Enu tutorial.
+
+  - [Load Pages Examples](<nim://load_level("tutorial-4")>) - Signs and
+    panels made from Markdown, HTML and scripts, and a little game.
 
   - [Clear Changes and Reset Examples](<nim://reset_level()>) - Reset and reload
     this level. Be careful, all of your changes will be lost.

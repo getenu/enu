@@ -1,0 +1,23 @@
+{
+  "format_version": "1.0.0",
+  "load_order": [
+    "PLAYERS",
+    "build_menu",
+    "build_markdown",
+    "build_html",
+    "bot_walker",
+    "build_bot_shop",
+    "build_lights",
+    "bot_flicker"
+  ],
+  "show_prototypes": true,
+  "show_tools": true,
+  "start_transform": {
+    "basis": [
+      [1.0, 0.0, 0.0],
+      [0.0, 1.0, 0.0],
+      [0.0, 0.0, 1.0]
+    ],
+    "origin": [0.0, 1.0, 0.0]
+  }
+}

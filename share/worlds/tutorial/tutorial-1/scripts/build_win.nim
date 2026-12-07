@@ -5,7 +5,7 @@ if not is_instance:
 
 seed = 7
 lock = true
-move me
+move
 speed = 0.02
 
 Confetti.new(arms = 30, count = 124)

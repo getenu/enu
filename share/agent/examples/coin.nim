@@ -3,7 +3,7 @@
 # duration sleep so the loop never spins hot.
 sphere(size = 3, color = green)
 
-move me
+move
 speed = 20
 var collected = false
 

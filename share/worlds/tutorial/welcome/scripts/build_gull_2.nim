@@ -15,7 +15,7 @@ anchor:
 
 play(9.0)
 
-move me
+move
 speed = 11
 
 let nest = position

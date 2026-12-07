@@ -21,15 +21,16 @@ speed = 4
   say "click clack"
   sleep 1.5
 
-loop:
-  nil -> scuttle
-  if start_position.far(8):
-    scuttle -> come_home
-  if start_position.near(2):
-    come_home -> scuttle
-  if 1 in 5:
-    scuttle -> pause
-  pause -> scuttle
-  if 1 in 15:
-    scuttle -> click
-  click -> scuttle
+rules
+
+-> scuttle
+if start_position.far(8):
+  scuttle -> come_home
+if start_position.near(2):
+  come_home -> scuttle
+if 1 in 5:
+  scuttle -> pause
+pause -> scuttle
+if 1 in 15:
+  scuttle -> click
+click -> scuttle

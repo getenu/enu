@@ -91,7 +91,7 @@ let help_content = """
 let help_sign = say("# Help", help_content, width = 2.0, height = 1.0, size = 0.43)
 help_sign.position = me.position + (UP * 1.5) + (LEFT * 3) + (FORWARD * 0.5)
 
-move me
+move
 forever:
   follow_nearest_player(me)
   sleep 0.5

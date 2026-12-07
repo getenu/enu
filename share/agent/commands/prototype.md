@@ -65,14 +65,15 @@ height.times:
   up 1
 
 # Animate:
-move me
+move
 speed = 5
-loop:
-  nil -> sleep as closed
-  if open:
-    closed -> left(home + width) as opened
-  else:
-    opened -> right(home) as closed
+rules
+
+-> sleep as closed
+if open:
+  closed -> left(home + width) as opened
+else:
+  opened -> right(home) as closed
 ```
 
 Set `door_instance.open = true` from any other script to trigger the animation.

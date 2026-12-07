@@ -38,7 +38,7 @@ let details = """
 
 say overview, details, height = 3, width = 3, size = 0.26
 
-move me
+move
 
 forever:
   turn player

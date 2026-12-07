@@ -14,14 +14,15 @@ dh.times:
   turn 180
   up 1
 
-move me
+move
 scale = 1.05
 forward 0.05 # offset from the wall plane to prevent z-fighting
 speed = 5
 
-loop:
-  nil -> sleep as door_closed
-  if open:
-    door_closed -> left(home + door_width) as door_open
-  else:
-    door_open -> right(home) as door_closed
+rules
+
+-> sleep as door_closed
+if open:
+  door_closed -> left(home + door_width) as door_open
+else:
+  door_open -> right(home) as door_closed

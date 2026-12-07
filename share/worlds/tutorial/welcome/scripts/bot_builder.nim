@@ -21,8 +21,9 @@ let lines = [
   line = (line + 1) mod lines.len
   sleep 5
 
-loop:
-  nil -> idle
-  if player.near(10):
-    idle -> talk
-  talk -> idle
+rules
+
+-> idle
+if player.near(10):
+  idle -> talk
+talk -> idle

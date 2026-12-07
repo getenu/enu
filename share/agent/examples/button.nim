@@ -5,7 +5,7 @@ name Button(door = Door, pause = 5)
 
 box(width = 2, height = 1, depth = 2, color = red) # flat pad, not a cube
 
-move me
+move
 speed = 10
 
 -press:
@@ -15,8 +15,9 @@ speed = 10
   door.open = false
   color = red
 
-loop:
-  nil -> sleep as idle
-  if Player.hit:
-    idle -> press
-  press -> sleep as idle
+rules
+
+-> sleep as idle
+if Player.hit:
+  idle -> press
+press -> sleep as idle

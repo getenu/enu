@@ -35,8 +35,8 @@ After writing JSON or script files:
 
 Caveats:
 
-- **Animated builds never "finish".** A `loop:` state machine or
-  `move me` animation runs forever, so `wait_for_script` reports
+- **Animated builds never "finish".** A `rules` state machine or
+  `move` animation runs forever, so `wait_for_script` reports
   "still running" after the timeout — that means *alive, not stuck*.
   Pass a short timeout (e.g. 5) and verify with bounds or a
   screenshot instead.
@@ -184,7 +184,7 @@ units/positions across a conversation.
 
 Workflow:
 1. **Human places markers**: chooses a color convention ("red = too
-   big, blue = move me, eraser = delete") and clicks blocks onto the
+   big, blue = move, eraser = delete") and clicks blocks onto the
    relevant units.
 2. **Agent reads**: `get_block_log` returns one line per entry with
    `unit_id`, color, local position, and global position.

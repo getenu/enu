@@ -68,38 +68,39 @@ proc ferry(): Thing =
     forward 1
     sleep 1 .. 2
 
-loop:
-  let f = ferry()
-  if ?f and f.position.distance_to(isle_pad) > 8.0:
-    ferry_seen_away = true
+rules
 
-  nil -> wander
+let f = ferry()
+if ?f and f.position.distance_to(isle_pad) > 8.0:
+  ferry_seen_away = true
 
-  # tether the interior wandering near home
-  if not has_ridden and start_position.far(9):
-    wander -> come_home
-  if not has_ridden and start_position.near(3):
-    come_home -> wander
+-> wander
 
-  # fret at the player while still marooned
-  if not has_ridden and player.near(8):
-    (wander, come_home) ==> greet
-  greet -> wander
+# tether the interior wandering near home
+if not has_ridden and start_position.far(9):
+  wander -> come_home
+if not has_ridden and start_position.near(3):
+  come_home -> wander
 
-  # once the raft is running and waiting at the island, go board it
-  if ferry_seen_away and not has_ridden and ?f and
-      f.position.distance_to(isle_pad) < 5.0:
-    (wander, come_home, greet) -> to_pad
+# fret at the player while still marooned
+if not has_ridden and player.near(8):
+  (wander, come_home) -> greet now
+greet -> wander
 
-  # lock onto the deck when both the bot and the raft are at the pad
-  if ?f and f.position.distance_to(isle_pad) < 3.5 and
-      me.position.distance_to(f.position) < 4.5:
-    to_pad ==> ride do:
-      has_ridden = true
+# once the raft is running and waiting at the island, go board it
+if ferry_seen_away and not has_ridden and ?f and
+    f.position.distance_to(isle_pad) < 5.0:
+  (wander, come_home, greet) -> to_pad
 
-  # the ride ends when the raft reaches the peninsula
-  ride -> disembark
+# lock onto the deck when both the bot and the raft are at the pad
+if ?f and f.position.distance_to(isle_pad) < 3.5 and
+    me.position.distance_to(f.position) < 4.5:
+  to_pad -> ride now:
+    has_ridden = true
 
-  # walk into camp, then stay put
-  if me.position.distance_to(settle_at) < 3.5:
-    disembark -> settle
+# the ride ends when the raft reaches the peninsula
+ride -> disembark
+
+# walk into camp, then stay put
+if me.position.distance_to(settle_at) < 3.5:
+  disembark -> settle

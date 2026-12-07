@@ -6,7 +6,7 @@ box(vec3(-2, 1, -1), vec3(-2, 1, 1), color = brown)
 box(vec3(2, 1, -1), vec3(2, 1, 1), color = brown)
 
 speed = 5
-move me
+move
 
 # The castaways need a ride to the camp across the water!
 # hint: `forward 76` glides me all the way to the far pad

@@ -19,12 +19,12 @@ var book = init_book_with_toc:
     entry "Random Numbers", "coding/random_numbers"
     entry "API Reference", "api/enu_api"
 
-  section "Command Loops", "command_loops":
-    entry "Writing Commands", "command_loops/commands"
-    entry "Arrows", "command_loops/arrows"
-    entry "Loops", "command_loops/loops"
-    entry "Child Loops", "command_loops/child_loops"
-    entry "More About Command Loops", "command_loops/more"
+  section "Rules", "rules":
+    entry "Writing Commands", "rules/commands"
+    entry "Switches", "rules/switches"
+    entry "Rules", "rules/writing_rules"
+    entry "Commands with Rules", "rules/commands_with_rules"
+    entry "More About Rules", "rules/more"
 
   entry "Goals", "goals"
   entry "Demos", "demos"

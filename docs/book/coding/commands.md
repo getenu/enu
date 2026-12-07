@@ -9,38 +9,30 @@ Commands for drawing whole shapes at once (`box`, `ball`, `can`, `wall`,
 When dealing with a `Build` thing, commands can do different things depending on
 whether the thing is in `build` mode or `move` mode. `move` mode moves the thing
 around, while `build` creates new blocks. By default a `Build` is in `build`
-mode. Often you'll pass the `me` thing to `move/build`, but it's also possible to
-pass other things. For example:
+mode. For example:
 
 ```nim
-build me # generally not required, as it's the default
+build # generally not required, as it's the default
 
 # make a shape:
 back 5
 right 3
 
 # move it into position:
-move me
+move
 up 3
-
-# create another thing and add some blocks
-var enemy = Ghost.new
-build enemy
-down 5
-
-# move it into position
-move enemy
-up 5
 ```
 
-It's also possible to call commands directly against a thing instance. They use
-whichever `move`/`build` mode is currently active, but don't change the current
-target:
+A mode stays until you change it. To use a mode for a few lines and then go
+back to whatever it was before, give it a block:
 
 ```nim
-build enemy
-up 5 # enemy builds 5 blocks up
-me.up 5 # me builds 5 blocks up. enemy is still the build target.
+move
+
+forward 10 # moves the thing
+build:
+  up 3 # draws 3 blocks
+forward 10 # moves again
 ```
 
 ## `forward` / `back` / `up` / `down` / `left` / `right`
