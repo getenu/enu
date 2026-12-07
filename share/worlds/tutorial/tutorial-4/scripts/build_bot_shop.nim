@@ -30,7 +30,8 @@ let store = page:
   md "# Bot Shop\nEvery bot is **free**, and none of them can be returned."
   button "Make a bot":
     on click:
-      sold.add Walker.new
+      # On the ground in front of the shop: the turtle is up by the sign.
+      sold.add Walker.new(position = me.position + vec3(0, 0, 2))
   if sold.len == 0:
     p "No bots yet."
   else:
