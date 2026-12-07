@@ -41,4 +41,11 @@ suite "Scripts finishing":
     sleep 3.0
     check walker.position.y < 0.5
 
+  test "a prototype's all is the copies made of it":
+    let before = quick_walker.all.len
+    discard quick_walker.new(position = vec3(76, 0, -60))
+    check quick_walker.all.len == before + 1
+    for walker in quick_walker.all:
+      check walker != quick_walker
+
 test_summary()
