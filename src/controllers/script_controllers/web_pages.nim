@@ -36,6 +36,7 @@ const
     ## message.
   PAGE_ROOT = "enu-page"
   RECENT_CLICKS = 16 ## kept in `page_clicks`
+  MORE_MARK = "\x01more" ## after a sign id in `page_clicks`: its side panel
   HTML_CACHE_SIZE = 256
 
 type
@@ -68,6 +69,8 @@ type
       ## Changed by DOM calls, so it can't be rebuilt from a description.
     parked: bool ## document dropped; `tree` holds the last description
     last_active: MonoTime
+    def_key: string
+      ## The panel's page, when it shows a page described here: its key.
 
   PageDef = ref object
     ## A page made with `page:`, shown on any number of signs. Each sign has
@@ -76,12 +79,20 @@ type
     kids: seq[VNode]
     owner: Thing ## the thing whose script describes it
     signs: seq[Sign]
+    more_signs: seq[Sign] ## signs that show it in the side panel
+    path_clicks: seq[string]
+      ## Clicks on it in a side panel, here or on another machine, by path:
+      ## each player's panel has its own document, so node ids don't travel.
+    path_clicks_since: MonoTime
+    path_clicks_seen: bool
 
 var
   pages {.threadvar.}: Table[string, Page]
   defs {.threadvar.}: Table[string, PageDef]
   showing {.threadvar.}: Table[string, string]
     ## sign id -> the key of the page it shows
+  more_showing {.threadvar.}: Table[string, string]
+    ## sign id -> the key of the page it shows in the side panel
   html_cache {.threadvar.}: Table[string, string]
     ## HTML (or markdown) -> its description, for `md` and `raw`
   clicks_sent {.threadvar.}: int64
@@ -330,6 +341,34 @@ proc page_describe*(key: string, owner: Thing, tree: string) =
   def.kids = parse_tree(tree)
   for sign in def.signs:
     sign.show(def)
+  def.more_signs.keep_it_if(not it.destroyed)
+  for sign in def.more_signs:
+    if sign.more_page != tree:
+      sign.more_page = tree
+
+proc drop_more*(self: Sign) =
+  ## The sign's `more` is no longer a page.
+  let key = more_showing.get_or_default(self.id)
+  if key != "":
+    more_showing.del self.id
+    if key in defs:
+      defs[key].more_signs.keep_it_if(it != self)
+  if self.more_page != "":
+    self.more_page = ""
+
+proc page_more*(self: Sign, key: string) =
+  ## `sign.more = some_page`.
+  defer:
+    check()
+  if more_showing.get_or_default(self.id) != key:
+    self.drop_more
+    more_showing[self.id] = key
+    def_for(key).more_signs.add self
+  if self.more != "":
+    self.more = ""
+  let tokens = def_for(key).tokens
+  if self.more_page != tokens:
+    self.more_page = tokens
 
 proc page_show*(self: Sign, key: string) =
   ## `sign.page = some_page`.
@@ -345,6 +384,8 @@ proc drop_def(key: string) =
   ## Signs still showing it keep their last picture.
   for sign in defs[key].signs:
     showing.del sign.id
+  for sign in defs[key].more_signs:
+    more_showing.del sign.id
   defs.del key
 
 proc forget_pages*(owner: Thing) =
@@ -353,7 +394,7 @@ proc forget_pages*(owner: Thing) =
   ## which are new keys.
   var unused: seq[string]
   for key, def in defs:
-    if def.owner == owner and def.signs.len == 0:
+    if def.owner == owner and def.signs.len == 0 and def.more_signs.len == 0:
       unused.add key
   for key in unused:
     drop_def key
@@ -366,6 +407,11 @@ proc page_key_clicks*(key: string, path: string): int =
   let def = defs.get_or_default(key)
   if def.is_nil:
     return
+  if def.path_clicks.len > 0:
+    def.path_clicks_seen = true
+    for clicked in def.path_clicks:
+      if clicked == path or clicked.starts_with(path & "/"):
+        inc result
   for sign in def.signs:
     let page = pages.get_or_default(sign.id)
     if not page.is_nil and not page.parked:
@@ -419,6 +465,17 @@ proc follow_link(owner: Thing, href: string) =
   else:
     warn "unsupported link", href
 
+proc wake(owner: Thing, now: MonoTime) =
+  ## So the owner's loop sees a click this tick, like a bump.
+  if ?owner and ?owner.script_ctx:
+    owner.script_ctx.timer = now
+
+proc add_path_click(def: PageDef, path: string, now: MonoTime) =
+  if def.path_clicks.len == 0:
+    def.path_clicks_since = now
+  def.path_clicks.add path
+  def.owner.wake(now)
+
 proc add_click(page: Page, node: NodeId, now: MonoTime) =
   if page.clicks.len == 0:
     page.clicks_since = now
@@ -429,17 +486,17 @@ proc add_click(page: Page, node: NodeId, now: MonoTime) =
   let owner =
     if key in defs and ?defs[key].owner: defs[key].owner
     else: page.sign.owner
-  if ?owner and ?owner.script_ctx:
-    owner.script_ctx.timer = now
+  owner.wake(now)
 
 proc send_click(page: Page, node: NodeId) =
   ## A click on a page built on another machine goes back to it.
   let path = page.tree.path_of(page.view, node)
   if path == "":
     return
+  let target = if page.panel: page.sign.id & MORE_MARK else: page.sign.id
   clicks_sent = max(clicks_sent + 1, get_time().to_unix * 1000)
   var lines = state.player.page_clicks.split_lines.filter_it(it != "")
-  lines.add [$clicks_sent, page.sign.id, path].join($FIELD_SEP)
+  lines.add [$clicks_sent, target, path].join($FIELD_SEP)
   if lines.len > RECENT_CLICKS:
     lines = lines[^RECENT_CLICKS .. ^1]
   state.player.page_clicks = lines.join("\n")
@@ -458,6 +515,11 @@ proc read_clicks(player: Player, now: MonoTime) =
     newest = serial
     if first:
       continue # from before we were watching
+    if fields[1].ends_with(MORE_MARK):
+      let key = more_showing.get_or_default(fields[1][0 ..^ (MORE_MARK.len + 1)])
+      if key in defs:
+        defs[key].add_path_click(fields[2], now)
+      continue
     let page = pages.get_or_default(fields[1])
     if page.is_nil or page.source != SCRIPT:
       continue
@@ -508,13 +570,19 @@ proc pump_pages*() =
         let href = page.link_at(clicked)
         if href != "":
           links.add (page.sign.owner, href)
+        elif page.source == SCRIPT and page.def_key in defs:
+          let path = page.tree.path_of(page.view, clicked)
+          if path != "":
+            defs[page.def_key].add_path_click(path, start)
+        elif page.source == REMOTE:
+          page.send_click(clicked)
       elif page.source == REMOTE:
         page.send_click(clicked)
       else:
         page.add_click(clicked, start)
-    if page.panel:
-      # For the panel's cursor: a hand over links.
-      ew_set_pointing(key.cstring, ew_view_pointing(page.view))
+    # Over links and buttons: the panel shows a hand, and a click on a sign
+    # works the page instead of opening the panel.
+    ew_set_pointing(key.cstring, ew_view_pointing(page.view))
     log_errors(key)
     pump_times.add (get_mono_time() - start).in_microseconds.float / 1000
   for key in gone:
@@ -553,23 +621,42 @@ proc sync_sign(sign: Sign) =
       page.built_from = key
   log_errors(sign.id)
 
+proc drop_panel() =
+  let page = pages.get_or_default(PANEL_KEY)
+  if not page.is_nil:
+    ew_view_free(page.view)
+    ew_drop_frame(PANEL_KEY)
+    pages.del PANEL_KEY
+
 proc sync_panel() =
   ## Keeps the right panel's page showing the open sign's `more`, at the
-  ## width and scale the panel asked for.
+  ## width and scale the panel asked for: Markdown, or a page a script
+  ## describes (here, or on another machine).
   let sign = state.player.open_sign
-  var page = pages.get_or_default(PANEL_KEY)
-  if sign.is_nil or sign.more == "":
-    if not page.is_nil:
-      ew_view_free(page.view)
-      ew_drop_frame(PANEL_KEY)
-      pages.del PANEL_KEY
+  if sign.is_nil or sign.destroyed:
+    drop_panel()
+    return
+  let def_key = more_showing.get_or_default(sign.id)
+  let described = def_key in defs
+  let tokens = if described: defs[def_key].tokens else: sign.more_page
+  if tokens == "" and sign.more == "":
+    drop_panel()
     return
   var scale: float32
   let width = ew_requested_size(PANEL_KEY, scale.addr).int
   if width <= 0:
     return # the panel isn't showing yet
-  let html = panel_html(sign.more, sign.text_only)
-  let key = sign.id & "\0" & html
+  let source =
+    if tokens == "": MESSAGE
+    elif described: SCRIPT
+    else: REMOTE
+  var page = pages.get_or_default(PANEL_KEY)
+  if not page.is_nil and (page.source == MESSAGE) != (source == MESSAGE):
+    drop_panel() # Markdown and descriptions are built differently
+    page = nil
+  let html =
+    if source == MESSAGE: panel_html(sign.more, sign.text_only)
+    else: panel_html("<div id=" & PAGE_ROOT & "></div>")
   if page.is_nil:
     page = Page(
       view: ew_view_new(html.cstring, width.uint32, width.uint32, scale),
@@ -578,21 +665,32 @@ proc sync_panel() =
       height: width,
       scale: scale,
       panel: true,
-      built_from: key,
+      source: source,
     )
     pages[PANEL_KEY] = page
     page.dirty = true
-  else:
-    page.sign = sign
+  page.sign = sign
+  page.source = source
+  page.def_key = if described: def_key else: ""
+  if source == MESSAGE:
+    let key = sign.id & "\0" & html
     if page.built_from != key:
       ew_set_html(page.view, html.cstring)
       page.built_from = key
       page.dirty = true
-    if page.width != width or page.scale != scale:
-      ew_set_scale(page.view, scale)
-      page.width = width
-      page.scale = scale
-      page.dirty = true
+  else:
+    let key = sign.id & "\0" & tokens
+    if page.built_from != key:
+      let kids = if described: defs[def_key].kids else: parse_tree(tokens)
+      if page.tree.render(page.view, page.root, kids):
+        page.dirty = true
+      discard page.tree.take_edits
+      page.built_from = key
+  if page.width != width or page.scale != scale:
+    ew_set_scale(page.view, scale)
+    page.width = width
+    page.scale = scale
+    page.dirty = true
   log_errors(PANEL_KEY)
 
 proc describe_for_others(page: Page) =
@@ -614,6 +712,11 @@ proc present_pages*(things: seq[Thing]) =
       sync_sign(Sign(thing))
   sync_panel()
   let now = get_mono_time()
+  for def in defs.values:
+    if def.path_clicks_seen or
+        now - def.path_clicks_since > init_duration(seconds = 2):
+      def.path_clicks.set_len(0)
+    def.path_clicks_seen = false
   for key, page in pages:
     # Clicks last until the script has looked at them (its loop may not run
     # every tick, e.g. when the worker is busy), or two seconds if it never
@@ -661,3 +764,17 @@ proc page_parked*(self: Sign): bool =
 proc page_post_pointer*(self: Sign, kind: int, u: float, v: float) =
   ## For tests: queue a pointer event the way the main thread does.
   discard ew_post_pointer(self.id.cstring, kind.uint32, u, v)
+
+proc page_post_panel_pointer*(kind: int, u: float, v: float) =
+  ## For tests: queue a pointer event on the side panel's page.
+  discard ew_post_pointer(PANEL_KEY.cstring, kind.uint32, u, v)
+
+proc page_panel_text*(selector: string): string =
+  ## For tests: the text of the first element in the side panel's page that
+  ## matches `selector`, or "" if there's none (or no panel).
+  let page = pages.get_or_default(PANEL_KEY)
+  if page.is_nil:
+    return
+  let node = ew_query(page.view, selector.cstring)
+  if node != NO_NODE:
+    result = $ew_get_text(page.view, node)

@@ -155,7 +155,8 @@ gdobj AimTarget of Sprite3D:
       # places into a NEW thing, like clicking the ground (see Build.fire).
       # Locked bots stay inert.
       if not (
-        thing == nil or (thing of Sign and Sign(thing).more == "") or (
+        thing == nil or (thing of Sign and Sign(thing).more == "" and
+          Sign(thing).more_page == "") or (
           GOD notin state.player.flags and thing of Bot and
           LOCK in Thing(thing).find_root.global_flags
         )

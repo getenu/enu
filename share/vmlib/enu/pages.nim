@@ -78,6 +78,7 @@ bridged_to_host:
   proc page_click_count(self: Sign, node: int): int
   proc page_describe(key: string, owner: Thing, tree: string)
   proc page_show(self: Sign, key: string)
+  proc page_more(self: Sign, key: string)
   proc page_key_clicks(key: string, path: string): int
   proc page_html_tokens(text: string, markdown: bool): string
   proc page_stats*(): string
@@ -88,6 +89,11 @@ bridged_to_host:
   proc page_post_pointer*(self: Sign, kind: int, u: float, v: float)
     ## For tests: pretend a player's pointer did something. `kind` is 0 move,
     ## 1 press, 2 release, 3 leave; `u`, `v` run 0..1 across and down.
+  proc page_post_panel_pointer*(kind: int, u: float, v: float)
+    ## For tests: the same, on the side panel's page.
+  proc page_panel_text*(selector: string): string
+    ## For tests: the text of the first element in the side panel's page
+    ## that matches `selector`, or "" if there's none.
 
 proc `html=`*(self: Sign, html: string) =
   ## Turn the sign into a page with this HTML. Replaces anything there.
@@ -438,6 +444,12 @@ proc describe_page(key: NimNode, body: NimNode): NimNode =
 proc `page=`*(self: Sign, page: Page) =
   ## Shows `page` on the sign, instead of its message.
   self.page_show(page.key)
+
+proc `more=`*(self: Sign, page: Page) =
+  ## Shows `page` in the side panel when the sign is clicked, instead of
+  ## Markdown. It's the same page wherever it's shown, so a click in the
+  ## panel runs its `on click` too.
+  self.page_more(page.key)
 
 macro page*(args: varargs[untyped]): untyped =
   ## `page:` makes a page, described the same way as with `page sign:`.

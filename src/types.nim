@@ -584,6 +584,9 @@ type
       ## A page a script built for this sign, as a description (see
       ## page_tree), so every player's copy can show it. Empty for a plain
       ## sign, which shows its message.
+    more_page*: string
+      ## A page a script built for the side panel (`sign.more = some_page`),
+      ## as a description. Empty when `more` is Markdown, or there's none.
 
   Build* {.ed.} = ref object of Thing
     # The synced voxel tables ride the build's closure as real Ed fields (like
