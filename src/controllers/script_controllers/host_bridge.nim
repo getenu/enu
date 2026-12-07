@@ -951,6 +951,8 @@ proc update_markdown_sign(
   thing.height = height
   thing.size = size
   thing.billboard = billboard
+  if more != "":
+    thing.drop_more # `say` with no `more` keeps a page shown there
   thing.more = more
   thing.message = message
 
@@ -968,6 +970,11 @@ proc `size=`(self: Sign, value: float) =
 
 proc message(self: Sign): string =
   self.message_value.value
+
+proc `more=`(self: Sign, value: string) =
+  ## Markdown for the side panel, instead of a page.
+  self.drop_more
+  types.`more=`(self, value)
 
 proc open(self: Sign): bool =
   state.player.open_sign == self
@@ -1837,7 +1844,8 @@ proc bridge_to_vm*(worker: Worker) =
     page_set_html, page_query, page_create, page_append, page_remove,
     page_text, page_set_text, page_attr, page_set_attr, page_set_inner_html,
     page_parent, page_rect, page_click_count, page_stats, page_post_pointer,
-    page_describe, page_show, page_key_clicks, page_parked,
+    page_describe, page_show, page_more, page_key_clicks, page_parked,
+    page_post_panel_pointer, page_panel_text,
     page_html_tokens
 
   result.bridged_from_vm "players",

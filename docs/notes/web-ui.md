@@ -282,6 +282,13 @@ marked built, and nothing in 0.3 should get in the way of the rest.
   setting); pages lay themselves out to fit.
 - **Escape pops one page; the close button clears the area.** Pages may
   override this later.
+- **A page can be a sign's `more`** (built): `sign.more = some_page` shows
+  it in the side panel when the sign is clicked. It's the same page as on
+  the sign, laid out at the panel's width, and a click in the panel runs its
+  `on click`. Panel clicks travel by path (each player's panel has its own
+  document), and other players get the page as `Sign.more_page`, a
+  description. A click on a sign over something clickable (a link, a button,
+  anything with a pointer cursor) works the page instead of opening the panel.
 - **`more` and status messages use the right stack.** Clicking a sign with
   `more` replaces the stack (as it always has). A status message is added
   on top and popped when it's cleared, so the sign under it comes back.

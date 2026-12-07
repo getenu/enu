@@ -1,5 +1,5 @@
 import godotapi/spatial
-import core, states, bots, builds, models/[colors, things]
+import core, states, bots, builds, models/[colors, things], pages/renderer
 
 proc init*(
     _: type Sign,
@@ -39,7 +39,9 @@ method main_thread_joined*(self: Sign) =
   proc_call main_thread_joined(Thing(self))
 
   state.local_flags.watch:
-    if PRIMARY_DOWN.added and HOVER in self.local_flags:
+    # A click on a link or button works the page, like on the web.
+    if PRIMARY_DOWN.added and HOVER in self.local_flags and
+        not ew_pointing(self.id.cstring):
       state.player.open_sign = self
 
   self.local_flags.watch:

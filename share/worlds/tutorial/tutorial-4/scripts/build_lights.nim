@@ -3,7 +3,9 @@ turn 180
 up 1
 
 # Lights Out: clicking a light flips it and its neighbours. Turn them all off
-# to win. The board is a page; `raw` adds plain HTML to it.
+# to win. The game is a page, shown on the sign and in the side panel: click
+# a light to play here, or anywhere else on the sign to open it in the panel.
+# It's one page in two places, so they always agree. `raw` adds plain HTML.
 const SIZE = 4
 
 let board = say("Loading...", width = 3.5, height = 5)
@@ -35,7 +37,7 @@ shuffle()
 
 rules
 
-page board:
+let game = page:
   style """
     h1 { margin: 0.2em 0; }
     .grid {
@@ -75,3 +77,6 @@ page board:
         shuffle()
   else:
     p $lit() & " on, " & $moves & " moves so far."
+
+board.page = game
+board.more = game
