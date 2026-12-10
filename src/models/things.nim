@@ -356,6 +356,10 @@ proc destroy_impl*(self: Thing) =
     elif self of Sign: Sign(self).check_fields_owned
     else: self.check_fields_owned
 
+  # track_chunk_bounds: the store's callback holds the build.
+  if self of Build and ?Build(self).voxels:
+    Build(self).voxels.on_chunk_created = nil
+
   # An external client (the MCP server, a test) has no game state; it destroys
   # its copies when the destroy arrives from Enu.
   if not state.is_nil:

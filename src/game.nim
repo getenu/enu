@@ -17,7 +17,7 @@ import
 import ui/virtual_joystick
 import
   core, types, gdutils, controllers, models/[serializers, things, colors, builds]
-import libs/fd_tracking
+import libs/[fd_tracking, cycle_check]
 
 var next_perf_log {.threadvar.}: MonoTime
 var next_voxmem_log {.threadvar.}: MonoTime
@@ -896,6 +896,12 @@ gdobj Game of Node:
         if TEST_MODE in state.local_flags and display_mismatches > 0:
           error "the screen didn't show the model", chunks = display_mismatches
           exit_code = max(exit_code, 1)
+        if TEST_MODE in state.local_flags:
+          let cycles = cyclic_objects_freed()
+          if cycles > 0:
+            error "reference cycles, which leak under --mm:arc",
+              thread = "main", objects = cycles
+            exit_code = max(exit_code, 1)
         if TEST_MODE in state.local_flags:
           # Headless Godot's dummy rasterizer segfaults during teardown,
           # freeing render resources it never allocated (NULL RID frees in

@@ -88,6 +88,10 @@ Relevant tests must pass before calling a feature done. Before opening a PR, run
 the suites the change touches; for a small blast radius that's enough (CI runs
 everything). When in doubt, run `nim test_all`.
 
+Test runs fail on reference cycles (they'd leak under `--mm:arc`): the log says
+"reference cycles" with a count. Rebuild with `nim build -d:nimOrcLeakDetector`
+and rerun to see where each object was allocated.
+
 ### Platform-Specific
 - `nim ios` - Build iOS package
 - `nim ios_prereqs` - Build Godot for iOS (requires macOS)
