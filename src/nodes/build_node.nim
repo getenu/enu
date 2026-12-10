@@ -75,6 +75,19 @@ proc to_pool_byte_array(s: string): PoolByteArray =
   for i in 0 ..< s.len:
     result[i] = s[i].byte
 
+proc color_resolver(model: Build): ColorIndexResolver =
+  # Its own proc so the closure doesn't share setup's environment, which holds
+  # the node: the node keeps the resolver, so the two would hold each other.
+  # Memoized: palette indices never re-map (the palette is append-only),
+  # and slot_for hashes a Color per call — far too hot for per-voxel
+  # resolution in the frame drain (profiled at ~13% of main during paging).
+  var slot_memo = init_table[int, int64]()
+  result = proc(color_index: int): int64 =
+    slot_memo.with_value(color_index, memoized):
+      return memoized[]
+    result = slot_for(resolve_color(model.shared, color_index))
+    slot_memo[color_index] = result
+
 gdobj BuildNode of VoxelTerrain:
   var
     model* {.cursor.}: Build
@@ -1067,16 +1080,7 @@ gdobj BuildNode of VoxelTerrain:
     # Static RGB colors resolve through the process-global library registry;
     # named indices pass through untouched (identity below STATIC_COLOR_BASE).
     set_registry_library(self.mesher.as(VoxelMesherBlocky).library)
-    let model = self.model
-    # Memoized: palette indices never re-map (the palette is append-only),
-    # and slot_for hashes a Color per call — far too hot for per-voxel
-    # resolution in the frame drain (profiled at ~13% of main during paging).
-    var slot_memo = init_table[int, int64]()
-    self.resolver = proc(color_index: int): int64 =
-      slot_memo.with_value(color_index, memoized):
-        return memoized[]
-      result = slot_for(resolve_color(model.shared, color_index))
-      slot_memo[color_index] = result
+    self.resolver = color_resolver(self.model)
 
     # Pre-register the build's whole palette (it syncs with the unit and
     # lists every static color the build will ever render), so a block

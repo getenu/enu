@@ -12,3 +12,7 @@ when defined(dist):
 # (Win32) need no such switch.
 when defined(linux):
   switch("define", "osdialogZenity")
+
+# Counts what ORC's cycle collector frees, so test runs can fail on cycles
+# (libs/cycle_check).
+switch("define", "nimOrcStats")

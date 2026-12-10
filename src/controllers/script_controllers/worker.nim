@@ -1,7 +1,7 @@
 import std/[locks, os, random, net, json, jsonutils, strutils]
 import std/times except seconds, minutes
 from pkg/netty import Reactor
-import core, models, models/serializers, libs/[interpreters, eval]
+import core, models, models/serializers, libs/[interpreters, eval, cycle_check]
 import ./[vars, host_bridge, scripting]
 
 var
@@ -391,7 +391,12 @@ proc finish_test_run(self: Worker, timed_out: bool) =
   ## reporting twice.
   if QUITTING in state.local_flags:
     return
-  let exit_code = self.test_fail_count + self.test_error_count
+  var exit_code = self.test_fail_count + self.test_error_count
+  let cycles = cyclic_objects_freed()
+  if cycles > 0:
+    error "reference cycles, which leak under --mm:arc",
+      thread = "worker", objects = cycles
+    inc exit_code
   notice "test run complete",
     scripts = self.test_report_count,
     tests = self.test_run_count,
@@ -526,7 +531,11 @@ proc worker_thread(params: (EdContext, GameState)) {.gcsafe.} =
           if ?it.script_ctx:
             it.script_ctx.stop()
             it.script_ctx.running = false
+            # These hold the thing (`compiled` is the build's own), so the
+            # two would keep each other alive.
             it.script_ctx.callback = nil
+            it.script_ctx.saved_callback = nil
+            it.script_ctx.compiled = nil
             if not (it of Player) and LOADING_SCRIPT notin state.local_flags and
                 not ?it.clone_of:
               remove_file it.script_ctx.script
