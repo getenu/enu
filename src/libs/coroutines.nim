@@ -123,3 +123,5 @@ proc destroy*(self: Coroutine) =
   if self.co != nil:
     discard mco_destroy(self.co)
     self.co = nil
+  # The body may hold the last ref to whatever owns `self`; drop it last.
+  let body {.used.} = move self.body
