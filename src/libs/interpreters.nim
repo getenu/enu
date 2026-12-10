@@ -385,5 +385,6 @@ proc resume*(self: ScriptCtx): bool =
   ## Continue the innermost task. True while the script is still parked.
   assert self.tasks.len > 0
   trace "resuming", script = self.file_name, module = self.module_name
-  discard self.step(self.tasks[^1])
+  let task = self.tasks[^1] # owned: finishing removes it from `tasks`
+  discard self.step(task)
   self.parked
